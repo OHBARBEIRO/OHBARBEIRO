@@ -53,7 +53,7 @@ async function fbSet(k, v) {
 
 // BK — compatível com o código existente (síncrono via cache)
 window.BK = {
-  get: (k) => _fcache[k] ?? null,
+  get: (k, def) => { const v = _fcache[k]; return (v !== undefined && v !== null) ? v : (def ?? null); },
   set: (k, v) => { _fcache[k] = v; setDoc(doc(_fdb, COL, k), { __v: v }).catch(()=>{}); },
 };
 
@@ -124,28 +124,31 @@ async function iniciarSite() {
 
   // ── onSnapshot: tempo real para conteúdo institucional ──
   ['config','hero','localizacao','rodape','clube','planos','galeria'].forEach(k => {
-    onSnapshot(doc(_db, COL, k), snap => {
+    onSnapshot(doc(_fdb, COL, k), snap => {
       if (!snap.exists()) return;
-      _cache[k] = snap.data().__v ?? snap.data();
+      _fcache[k] = snap.data().__v ?? snap.data();
       hydrateSiteConfig();
       if (window.applyConfigs) window.applyConfigs();
     });
   });
 
   // ── onSnapshot: agendamentos (horários bloqueados) ──
-  onSnapshot(doc(_db, COL, 'agendamentos'), snap => {
+  onSnapshot(doc(_fdb, COL, 'agendamentos'), snap => {
     if (!snap.exists()) return;
-    _cache['agendamentos'] = snap.data().__v ?? null;
+    _fcache['agendamentos'] = snap.data().__v ?? null;
     if (window.state?.selectedDate && window.loadBookedSlots)
       window.loadBookedSlots(window.state.selectedDate).then(() => window.renderTimeSlots?.());
   });
 
   // ── onSnapshot: serviços/barbeiros/horários → recarrega ──
   ['servicos','barbeiros','horarios'].forEach(k => {
-    onSnapshot(doc(_db, COL, k), snap => {
+    onSnapshot(doc(_fdb, COL, k), snap => {
       if (!snap.exists()) return;
-      _cache[k] = snap.data().__v ?? null;
-      location.reload();
+      _fcache[k] = snap.data().__v ?? null;
+      // Atualiza renderização sem reload completo quando possível
+      if (k === 'servicos' && window.renderServices) window.renderServices();
+      else if (k === 'barbeiros' && window.renderBarbers) window.renderBarbers();
+      else location.reload();
     });
   });
 }
@@ -883,6 +886,88 @@ footer {
 @media(max-width:400px) {
   .services-grid { grid-template-columns:1fr; }
   .barbers-grid  { grid-template-columns:1fr; }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   RESPONSIVE — MOBILE COMPLETO
+═══════════════════════════════════════════════════════════ */
+@media(max-width:768px) {
+  /* Hero */
+  #hero { padding: 48px 16px 80px; min-height: 90vh; }
+  .hero-name { font-size: clamp(2.4rem, 10vw, 4rem); }
+  .hero-ornament { display: none; }
+  .hero-logo { width: 88px; height: 88px; }
+
+  /* Catalog / Wizard */
+  #catalog { padding: 48px 16px; }
+  .wz-panel-title { font-size: 1.3rem; }
+  .wz-panel-sub { font-size: .85rem; }
+
+  /* Services */
+  .services-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .sc-img { height: 110px; }
+  .sc-body { padding: 12px; }
+  .sc-name { font-size: .88rem; }
+  .sc-desc { font-size: .72rem; }
+
+  /* Barbers */
+  .barbers-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .barber-avatar { width: 64px; height: 64px; font-size: 2rem; }
+  .barber-name { font-size: .88rem; }
+
+  /* Calendar */
+  .calendar-wrap { grid-template-columns: 1fr; gap: 16px; }
+  .calendar-box, .time-box { padding: 16px; }
+  .time-slots { grid-template-columns: repeat(3,1fr); gap: 6px; }
+  .time-slot { padding: 8px 4px; font-size: .78rem; }
+
+  /* Summary */
+  .sum-row { padding: 12px 16px; flex-direction: column; gap: 4px; }
+  .sum-row .sr-val { max-width: 100%; text-align: left; }
+  .sum-total { padding: 16px; }
+  .sum-total .st-val { font-size: 1.4rem; }
+  .modal-box { padding: 32px 20px; }
+
+  /* Wizard controls */
+  .wz-controls { flex-direction: column-reverse; gap: 10px; }
+  .wz-controls button { width: 100%; justify-content: center; }
+  .btn-gold, .btn-ghost { padding: 14px 20px; font-size: .88rem; }
+
+  /* Total bar */
+  .total-bar { flex-direction: column; gap: 8px; align-items: flex-start; }
+  .total-bar .tb-value { font-size: 1.3rem; }
+
+  /* Gallery */
+  #gallery { padding: 48px 16px; }
+  .carousel-slide { height: 220px; font-size: 2.5rem; }
+
+  /* Clube */
+  #clube { padding: 48px 16px; }
+  .plano-unico-card { padding: 28px 20px; max-width: 100%; }
+  .plano-preco-big { font-size: 2.8rem; }
+  .clube-beneficios { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .benef-card { padding: 14px; }
+
+  /* Location */
+  #location { padding: 48px 16px; }
+  .loc-photo { height: 220px; font-size: 3.5rem; }
+  .loc-info .section-title { font-size: 1.6rem; }
+
+  /* Footer */
+  footer { padding: 36px 16px 24px; }
+  .social-links { gap: 10px; }
+  .social-link { padding: 8px 14px; font-size: .8rem; }
+
+  /* Toast */
+  #toast { white-space: normal; text-align: center; max-width: 90vw; border-radius: 12px; padding: 12px 18px; }
+}
+
+@media(max-width:400px) {
+  .services-grid { grid-template-columns: 1fr; }
+  .barbers-grid  { grid-template-columns: 1fr; }
+  .clube-beneficios { grid-template-columns: 1fr; }
+  .time-slots { grid-template-columns: repeat(3,1fr); }
+  .hero-name { font-size: 2.2rem; }
 }
 
 /* Grain texture overlay */

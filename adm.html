@@ -399,10 +399,36 @@ tr:hover td{background:rgba(255,255,255,.02);}
   .page{padding:16px;}
   .fgrid{grid-template-columns:1fr;}
   .proj-values{grid-template-columns:1fr;}
-  .topbar{padding:0 16px;}
+  .topbar{padding:0 12px; height:56px;}
   .tb-btn span{display:none;}
+  .topbar-title{font-size:.85rem;}
+  /* Tabelas horizontalmente roláveis no celular */
+  .ox{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  table{min-width:600px;}
+  /* Modais ocupam toda a tela */
+  .mo-box{max-width:100%!important;width:100%!important;border-radius:var(--r) var(--r) 0 0;margin-top:auto;max-height:90vh;}
+  .mo-wrap{align-items:flex-end!important;}
+  /* Page header */
+  .ph{flex-direction:column;gap:10px;}
+  .ph-actions{width:100%;}
+  .ph-actions .btn{flex:1;justify-content:center;}
+  /* Charts */
+  .chart-wrap{height:180px;}
+  .chart-wrap.tall{height:220px;}
+  /* Login */
+  .login-card{padding:36px 24px;margin:16px;}
+  /* Sidebar overlay */
+  .sidebar.open~.main::before{content:'';position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:90;}
 }
-@media(max-width:480px){.kpi-grid{grid-template-columns:1fr;}}
+@media(max-width:480px){
+  .kpi-grid{grid-template-columns:1fr;}
+  .kpi-val{font-size:1.5rem;}
+  .ph-left h1{font-size:1.2rem;}
+  .filter-bar{flex-direction:column;}
+  .filter-bar input,.filter-bar select{width:100%;}
+  .tw-head{flex-direction:column;align-items:flex-start;}
+  .chart-tabs{flex-wrap:wrap;}
+}
 </style>
 </head>
 <body>
@@ -477,7 +503,7 @@ tr:hover td{background:rgba(255,255,255,.02);}
     <!-- TOPBAR -->
     <header class="topbar">
       <div class="topbar-left">
-        <button class="btn-mob" id="btn-mob">☰</button>
+        <button class="btn-mob" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
         <button class="btn-collapse" onclick="toggleSidebar()" title="Recolher sidebar">⇤</button>
         <div class="topbar-title" id="tt">Dashboard</div>
       </div>
@@ -2147,11 +2173,9 @@ function applyCfg(){
 // ═══════════════════════════════════════════════════════════
 // MOBILE SIDEBAR
 // ═══════════════════════════════════════════════════════════
-document.getElementById('btn-mob')?.addEventListener('click',()=>{
-  const sb=document.getElementById('sidebar');
-  const ov=document.getElementById('sb-overlay');
-  sb.classList.toggle('open');
-  ov.style.display=sb.classList.contains('open')?'block':'none';
+document.querySelector('.btn-mob')?.addEventListener('click',()=>{
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sb-overlay').style.display=document.getElementById('sidebar').classList.contains('open')?'block':'none';
 });
  
 // ═══════════════════════════════════════════════════════════
