@@ -123,13 +123,20 @@ async function iniciarSite() {
   window.renderBarbers();
 
   // ── onSnapshot: tempo real para conteúdo institucional ──
-  ['config','hero','localizacao','rodape','clube','planos','galeria'].forEach(k => {
+  ['config','hero','localizacao','rodape','clube','planos'].forEach(k => {
     onSnapshot(doc(_fdb, COL, k), snap => {
       if (!snap.exists()) return;
       _fcache[k] = snap.data().__v ?? snap.data();
       hydrateSiteConfig();
       if (window.applyConfigs) window.applyConfigs();
     });
+  });
+
+  // ── onSnapshot: galeria ──
+  onSnapshot(doc(_fdb, COL, 'galeria'), snap => {
+    if (!snap.exists()) return;
+    _fcache['galeria'] = snap.data().__v ?? snap.data();
+    if (window.applyConfigs) window.applyConfigs();
   });
 
   // ── onSnapshot: agendamentos (horários bloqueados) ──
@@ -140,21 +147,35 @@ async function iniciarSite() {
       window.loadBookedSlots(window.state.selectedDate).then(() => window.renderTimeSlots?.());
   });
 
-  // ── onSnapshot: serviços/barbeiros/horários → recarrega ──
-  ['servicos','barbeiros','horarios'].forEach(k => {
-    onSnapshot(doc(_fdb, COL, k), snap => {
-      if (!snap.exists()) return;
-      _fcache[k] = snap.data().__v ?? null;
-      // Atualiza renderização sem reload completo quando possível
-      if (k === 'servicos' && window.renderServices) window.renderServices();
-      else if (k === 'barbeiros' && window.renderBarbers) window.renderBarbers();
-      else location.reload();
-    });
+  // ── onSnapshot: serviços → re-renderiza sem reload ──
+  onSnapshot(doc(_fdb, COL, 'servicos'), snap => {
+    if (!snap.exists()) return;
+    _fcache['servicos'] = snap.data().__v ?? null;
+    if (window.reloadServicos) window.reloadServicos();
+    else if (window.renderServices) window.renderServices();
+  });
+
+  // ── onSnapshot: barbeiros → re-renderiza sem reload ──
+  onSnapshot(doc(_fdb, COL, 'barbeiros'), snap => {
+    if (!snap.exists()) return;
+    _fcache['barbeiros'] = snap.data().__v ?? null;
+    if (window.reloadBarbeiros) window.reloadBarbeiros();
+    else if (window.renderBarbers) window.renderBarbers();
+  });
+
+  // ── onSnapshot: horários → atualiza slots sem reload ──
+  onSnapshot(doc(_fdb, COL, 'horarios'), snap => {
+    if (!snap.exists()) return;
+    _fcache['horarios'] = snap.data().__v ?? null;
+    if (window.reloadHorarios) window.reloadHorarios();
   });
 }
 
 // ── Roda ──
 iniciarSite();
+
+// Expõe hydrateSiteConfig para o segundo módulo
+window.hydrateSiteConfig = hydrateSiteConfig;
 </script>
 
 <style>
@@ -1250,34 +1271,56 @@ const _fapp2 = getApps()[0];
 const _fdb2  = getFirestore(_fapp2);
 
 /* ═══════════════════════════════════════════════════════════
-   DADOS — lidos do Firestore via cache BK (carregado no boot)
+   DADOS — reativos (atualizados pelo onSnapshot sem reload)
 ═══════════════════════════════════════════════════════════ */
-// BK.get() funciona sincronamente pois o cache já foi preenchido pelo iniciarSite()
-// Aguarda o cache estar pronto antes de ler
-const _svcRaw = BK.get('servicos') || [];
-const SERVICES = _svcRaw.filter(s => s.status === 'ativo').map(s => ({
-  id: s.id, name: s.nome, price: s.preco, free: s.preco === 0, icon: s.icon || '✂️', desc: s.desc || ''
-}));
-
-const _barbRaw = BK.get('barbeiros') || [];
-const BARBERS = _barbRaw.filter(b => b.status === 'ativo').map(b => ({
-  id: b.id, name: b.nome, spec: b.especialidade || '', photo: b.foto || ''
-}));
-
-const _h = BK.get('horarios') || {};
-const TIMESLOTS = (() => {
+function buildServices() {
+  return (BK.get('servicos') || []).filter(s => s.status === 'ativo').map(s => ({
+    id: s.id, name: s.nome, price: s.preco, free: s.preco === 0, icon: s.icon || '✂️', desc: s.desc || ''
+  }));
+}
+function buildBarbers() {
+  return (BK.get('barbeiros') || []).filter(b => b.status === 'ativo').map(b => ({
+    id: b.id, name: b.nome, spec: b.especialidade || '', photo: b.foto || ''
+  }));
+}
+function buildTimeslots() {
+  const h = BK.get('horarios') || {};
   const slots = [];
-  const ini = parseInt((_h.abertura || '08:00').split(':')[0]);
-  const fim = parseInt((_h.fechamento || '18:00').split(':')[0]);
-  const bl = _h.bloqueados || [];
-  for (let h = ini; h < fim; h++) {
-    const t0 = `${String(h).padStart(2,'0')}:00`;
-    const t1 = `${String(h).padStart(2,'0')}:30`;
+  const ini = parseInt((h.abertura || '08:00').split(':')[0]);
+  const fim = parseInt((h.fechamento || '18:00').split(':')[0]);
+  const intervalo = h.intervalo || 30;
+  const bl = h.bloqueados || [];
+  for (let hr = ini; hr < fim; hr++) {
+    const t0 = `${String(hr).padStart(2,'0')}:00`;
     if (!bl.includes(t0)) slots.push(t0);
-    if (!bl.includes(t1)) slots.push(t1);
+    if (intervalo <= 30) {
+      const t1 = `${String(hr).padStart(2,'0')}:30`;
+      if (!bl.includes(t1)) slots.push(t1);
+    }
   }
   return slots;
-})();
+}
+
+let SERVICES  = buildServices();
+let BARBERS   = buildBarbers();
+let TIMESLOTS = buildTimeslots();
+
+// Chamadas pelo onSnapshot do primeiro módulo
+window.reloadServicos = () => {
+  SERVICES = buildServices();
+  // Limpa seleções inválidas
+  state.selectedServices = state.selectedServices.filter(id => SERVICES.find(s => s.id === id));
+  renderServices();
+};
+window.reloadBarbeiros = () => {
+  BARBERS = buildBarbers();
+  if (!BARBERS.find(b => b.id === state.selectedBarber)) state.selectedBarber = null;
+  renderBarbers();
+};
+window.reloadHorarios = () => {
+  TIMESLOTS = buildTimeslots();
+  if (state.step === 3) renderTimeSlots();
+};
 
 /* ═══════════════════════════════════════════════════════════
    ESTADO
@@ -1317,7 +1360,7 @@ function qid(id) { return document.getElementById(id); }
    Chamada no boot e a cada mudança via storage event.
 ═══════════════════════════════════════════════════════════ */
 function applyConfigs() {
-  hydrateSiteConfig();
+  if (window.hydrateSiteConfig) window.hydrateSiteConfig();
   const sc = window.siteConfig;
 
   /* ── Título da página ── */
@@ -2011,6 +2054,10 @@ window.renderBarbers   = renderBarbers;
 window.loadBookedSlots = loadBookedSlots;
 window.renderTimeSlots = renderTimeSlots;
 window.state           = state;
+// Reloads reativos chamados pelo onSnapshot
+window.reloadServicos  = window.reloadServicos;  // já definido acima
+window.reloadBarbeiros = window.reloadBarbeiros; // já definido acima
+window.reloadHorarios  = window.reloadHorarios;  // já definido acima
 
 // Sinaliza que o módulo está pronto para o iniciarSite()
 window.__siteModuleReady = true;
