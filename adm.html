@@ -477,7 +477,7 @@ tr:hover td{background:rgba(255,255,255,.02);}
     <!-- TOPBAR -->
     <header class="topbar">
       <div class="topbar-left">
-        <button class="btn-mob" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+        <button class="btn-mob" id="btn-mob">☰</button>
         <button class="btn-collapse" onclick="toggleSidebar()" title="Recolher sidebar">⇤</button>
         <div class="topbar-title" id="tt">Dashboard</div>
       </div>
@@ -2147,9 +2147,11 @@ function applyCfg(){
 // ═══════════════════════════════════════════════════════════
 // MOBILE SIDEBAR
 // ═══════════════════════════════════════════════════════════
-document.querySelector('.btn-mob')?.addEventListener('click',()=>{
-  document.getElementById('sidebar').classList.toggle('open');
-  document.getElementById('sb-overlay').style.display=document.getElementById('sidebar').classList.contains('open')?'block':'none';
+document.getElementById('btn-mob')?.addEventListener('click',()=>{
+  const sb=document.getElementById('sidebar');
+  const ov=document.getElementById('sb-overlay');
+  sb.classList.toggle('open');
+  ov.style.display=sb.classList.contains('open')?'block':'none';
 });
  
 // ═══════════════════════════════════════════════════════════
