@@ -372,13 +372,14 @@ button { font-family: var(--font-body); cursor: pointer; border: none; }
   justify-content: center;
   gap: 0;
   margin-bottom: 48px;
-  overflow-x: auto;
   padding-bottom: 4px;
+  width: 100%;
 }
 .wz-step {
   display: flex; flex-direction: column; align-items: center;
   gap: 8px;
-  min-width: 80px;
+  flex: 1;
+  min-width: 0;
   position: relative;
 }
 .wz-step:not(:last-child)::after {
@@ -899,14 +900,17 @@ footer {
 @media(max-width:640px) {
   .services-grid { grid-template-columns:1fr 1fr; }
   .barbers-grid  { grid-template-columns:1fr 1fr; }
-  .wz-label { display:none; }
-  .wz-step  { min-width:44px; }
-  .wz-step:not(:last-child)::after { width:calc(100% - 30px); left:calc(50% + 15px); }
+  .wz-label { font-size:.58rem; letter-spacing:.04em; }
+  .wz-dot   { width: 34px; height: 34px; font-size:.78rem; }
+  .wz-step:not(:last-child)::after { top: 17px; left: calc(50% + 17px); width: calc(100% - 34px); }
   .carousel-slide { height:260px; font-size:3rem; }
 }
 @media(max-width:400px) {
   .services-grid { grid-template-columns:1fr; }
   .barbers-grid  { grid-template-columns:1fr; }
+  .wz-label { display:none; }
+  .wz-dot   { width: 30px; height: 30px; font-size:.72rem; }
+  .wz-step:not(:last-child)::after { top: 15px; left: calc(50% + 15px); width: calc(100% - 30px); }
 }
 
 /* ═══════════════════════════════════════════════════════════

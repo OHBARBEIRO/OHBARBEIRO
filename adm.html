@@ -402,9 +402,13 @@ tr:hover td{background:rgba(255,255,255,.02);}
    RESPONSIVE
 ═══════════════════════════════════════════════════════════ */
 @media(max-width:1024px){.chart-grid-2,.chart-grid-3{grid-template-columns:1fr;}}
+/* ── Overlay para fechar sidebar no mobile ── */
+#sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:95;-webkit-tap-highlight-color:transparent;}
+#sidebar-overlay.open{display:block;}
+
 @media(max-width:768px){
-  .sidebar{transform:translateX(-100%);width:var(--sw)!important;}
-  .sidebar.open{transform:none;}
+  .sidebar{transform:translateX(-100%);width:var(--sw)!important;z-index:100;}
+  .sidebar.open{transform:none;box-shadow:4px 0 32px rgba(0,0,0,.5);}
   .main,.main.expanded{margin-left:0;}
   .btn-mob{display:flex;}
   .btn-collapse{display:none;}
@@ -430,8 +434,6 @@ tr:hover td{background:rgba(255,255,255,.02);}
   .chart-wrap.tall{height:220px;}
   /* Login */
   .login-card{padding:36px 24px;margin:16px;}
-  /* Sidebar overlay */
-  .sidebar.open~.main::before{content:'';position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:90;}
 }
 @media(max-width:480px){
   .kpi-grid{grid-template-columns:1fr;}
@@ -448,6 +450,8 @@ tr:hover td{background:rgba(255,255,255,.02);}
  
 <!-- TOAST CONTAINER -->
 <div id="tc"></div>
+<!-- SIDEBAR OVERLAY MOBILE -->
+<div id="sidebar-overlay" onclick="closeSidebarMobile()"></div>
  
 <!-- ═══════════════════════════════════════════════════
      LOGIN
@@ -516,7 +520,7 @@ tr:hover td{background:rgba(255,255,255,.02);}
     <!-- TOPBAR -->
     <header class="topbar">
       <div class="topbar-left">
-        <button class="btn-mob" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+        <button class="btn-mob" onclick="openSidebarMobile()">☰</button>
         <button class="btn-collapse" onclick="toggleSidebar()" title="Recolher sidebar">⇤</button>
         <div class="topbar-title" id="tt">Dashboard</div>
       </div>
@@ -1354,8 +1358,17 @@ function goTo(p){
   if(p==='conteudo'){loadHero();loadLoc();loadGal();loadClube();loadRod();}
   if(p==='config')loadCfg();
   // close mobile sidebar
+  closeSidebarMobile();
+}
+function openSidebarMobile(){
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('sidebar-overlay').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeSidebarMobile(){
   document.getElementById('sidebar').classList.remove('open');
-  document.getElementById('sb-overlay').style.display='none';
+  document.getElementById('sidebar-overlay').classList.remove('open');
+  document.body.style.overflow='';
 }
 function toggleSidebar(){
   const sb=document.getElementById('sidebar');
