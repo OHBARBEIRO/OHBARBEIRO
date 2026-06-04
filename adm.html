@@ -2184,10 +2184,36 @@ function loadBarb(){
     </tr>`;
   }).join(''):'<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text3)">Nenhum barbeiro cadastrado.</td></tr>';
 }
-function openBarb(){barbFile=null;el('br-id').value='';el('mo-barb-t').textContent='Novo Barbeiro';['br-nome','br-spec','br-desc'].forEach(f=>el(f).value='');el('br-st').value='ativo';el('br-en').value='08:00';el('br-sa').value='18:00';el('br-prev').style.display='none';document.querySelectorAll('#br-days .day-btn').forEach((b,i)=>b.classList.toggle('on',i!==6));openMo('mo-barb');}
-function editBarb(id){const b=_barbs.find(x=>x.id===id);if(!b)return;barbFile=null;el('br-id').value=id;el('mo-barb-t').textContent='Editar Barbeiro';el('br-nome').value=b.nome||'';el('br-spec').value=b.especialidade||'';el('br-desc').value=b.desc||'';el('br-st').value=b.status||'ativo';el('br-en').value=b.entrada||'08:00';el('br-sa').value=b.saida||'18:00';if(b.foto){const p=el('br-prev');p.src=b.foto;p.style.display='block';}document.querySelectorAll('#br-days .day-btn').forEach(btn=>btn.classList.toggle('on',(b.dias||[]).includes(parseInt(btn.dataset.d))));openMo('mo-barb');}
-function prvBarb(inp){barbFile=inp.files[0];if(!barbFile)return;const p=el('br-prev');p.src=URL.createObjectURL(barbFile);p.style.display='block';}
-function saveBarb(){const id=el('br-id').value;const dias=[...document.querySelectorAll('#br-days .day-btn.on')].map(b=>parseInt(b.dataset.d));let foto=_barbs.find(b=>b.id===id)?.foto||'';if(barbFile)foto=URL.createObjectURL(barbFile);const data={nome:el('br-nome').value,especialidade:el('br-spec').value,desc:el('br-desc').value,status:el('br-st').value,entrada:el('br-en').value,saida:el('br-sa').value,dias,foto};let list=DB.get('barbeiros',[]);if(id){const i=list.findIndex(x=>x.id===id);if(i>-1)list[i]={...list[i],...data};}else list.push({id:uid(),...data});DB.set('barbeiros',list);toast('Barbeiro salvo!');closeMo('mo-barb');loadBarb();}
+function openBarb(){barbFile=null;window._barbBase64=null;el('br-id').value='';el('mo-barb-t').textContent='Novo Barbeiro';['br-nome','br-spec','br-desc'].forEach(f=>el(f).value='');el('br-st').value='ativo';el('br-en').value='08:00';el('br-sa').value='18:00';el('br-prev').style.display='none';document.querySelectorAll('#br-days .day-btn').forEach((b,i)=>b.classList.toggle('on',i!==6));openMo('mo-barb');}
+function editBarb(id){const b=_barbs.find(x=>x.id===id);if(!b)return;barbFile=null;window._barbBase64=null;el('br-id').value=id;el('mo-barb-t').textContent='Editar Barbeiro';el('br-nome').value=b.nome||'';el('br-spec').value=b.especialidade||'';el('br-desc').value=b.desc||'';el('br-st').value=b.status||'ativo';el('br-en').value=b.entrada||'08:00';el('br-sa').value=b.saida||'18:00';if(b.foto){const p=el('br-prev');p.src=b.foto;p.style.display='block';}document.querySelectorAll('#br-days .day-btn').forEach(btn=>btn.classList.toggle('on',(b.dias||[]).includes(parseInt(btn.dataset.d))));openMo('mo-barb');}
+function prvBarb(inp){
+  barbFile=inp.files[0];
+  if(!barbFile)return;
+  const r=new FileReader();
+  r.onload=e=>{
+    const p=el('br-prev');
+    p.src=e.target.result;
+    p.style.display='block';
+    window._barbBase64=e.target.result; // salva base64 para usar no saveBarb
+  };
+  r.readAsDataURL(barbFile);
+}
+function saveBarb(){
+  const id=el('br-id').value;
+  const dias=[...document.querySelectorAll('#br-days .day-btn.on')].map(b=>parseInt(b.dataset.d));
+  let foto=_barbs.find(b=>b.id===id)?.foto||'';
+  if(barbFile && window._barbBase64) foto=window._barbBase64; // usa base64 persistente
+  const data={nome:el('br-nome').value,especialidade:el('br-spec').value,desc:el('br-desc').value,status:el('br-st').value,entrada:el('br-en').value,saida:el('br-sa').value,dias,foto};
+  let list=DB.get('barbeiros',[]);
+  if(id){const i=list.findIndex(x=>x.id===id);if(i>-1)list[i]={...list[i],...data};}
+  else list.push({id:uid(),...data});
+  DB.set('barbeiros',list);
+  barbFile=null;
+  window._barbBase64=null;
+  toast('Barbeiro salvo!');
+  closeMo('mo-barb');
+  loadBarb();
+}
 function delBarb(id){if(!confirm('Excluir?'))return;DB.set('barbeiros',DB.get('barbeiros',[]).filter(x=>x.id!==id));toast('Excluído.');loadBarb();}
  
 // ═══════════════════════════════════════════════════════════
